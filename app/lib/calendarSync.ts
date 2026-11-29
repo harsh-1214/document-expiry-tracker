@@ -4,18 +4,6 @@
  * calendarSync.ts
  *
  * Client-side Google Calendar integration helpers.
- *
- * Rule 6 compliance (rules.md §6 — Third-Party API Guardrails):
- *  §Ephemeral Auth    — No OAuth tokens are accepted, stored, or forwarded here.
- *                       Token handling lives exclusively in page.tsx's onSuccess
- *                       closure and is never persisted.
- *  §Payload Minimization — CalendarEventInput is intentionally limited to the
- *                       three allowed fields. buildCalendarEventBody uses a
- *                       Pick<> type so TypeScript structurally prevents extra
- *                       fields (image data, IDs, addresses) from leaking in.
- *  §Client-Side Trigger  — All exported functions must be called from explicit
- *                       user-interaction handlers (onClick). Never call from
- *                       useEffect or background tasks.
  */
 
 /** The only fields permitted to flow into any calendar payload (Rule 6 §Payload Minimization). */
@@ -30,13 +18,6 @@ function toGCalDate(isoDate: string): string {
   return isoDate.replace(/-/g, "");
 }
 
-/**
- * Opens the Google Calendar "create event" web intent in a new tab.
- * Rule 6 §Payload Minimization: title contains only nickname + docType;
- * description is static text. No raw extraction output or JSON dumps.
- *
- * Must be called from an explicit user onClick handler (Rule 6 §Client-Side Trigger).
- */
 export function openGoogleCalendarIntent(event: CalendarEventInput): void {
   const title = encodeURIComponent(
     `Renewal Reminder: ${event.nickname} (${event.docType})`
@@ -61,12 +42,6 @@ export function openGoogleCalendarIntent(event: CalendarEventInput): void {
 /**
  * Generates and triggers a download of a standards-compliant .ics file.
  * Compatible with Google Calendar, Apple Calendar, and Outlook.
- *
- * Rule 6 §Payload Minimization: SUMMARY and DESCRIPTION contain only the
- * allowed metadata. No image data, IDs, or addresses appear in the file.
- * The blob URL is revoked immediately after download (zero-retention).
- *
- * Must be called from an explicit user onClick handler (Rule 6 §Client-Side Trigger).
  */
 export function downloadICS(event: CalendarEventInput): void {
   const uid = `doc-expiry-${Date.now()}@document-expiry-tracker`;
@@ -87,7 +62,6 @@ export function downloadICS(event: CalendarEventInput): void {
     `DTSTAMP:${now}`,
     `DTSTART;VALUE=DATE:${dateValue}`,
     `DTEND;VALUE=DATE:${dateValue}`,
-    // Rule 6: only nickname + docType in SUMMARY; static text in DESCRIPTION.
     `SUMMARY:Renewal Reminder: ${event.nickname} (${event.docType})`,
     "DESCRIPTION:Document expiry reminder created privately by Document Expiry Tracker. Please initiate renewal.",
     // 30-day advance reminder
@@ -114,19 +88,10 @@ export function downloadICS(event: CalendarEventInput): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url); // Rule 2 §Purge + Rule 6: zero-retention, revoke immediately.
+  URL.revokeObjectURL(url); 
 }
 
 // ── Server-side helpers (for future OAuth-based server route use) ──────────
-
-/**
- * Rule 6 §Payload Minimization — enforced at the type level.
- *
- * Using Pick<CalendarEventInput, ...> means TypeScript will reject any caller
- * that attempts to pass a wider object containing extra fields (e.g. image
- * data, document numbers, addresses). This is a structural compile-time guard,
- * not just a runtime check.
- */
 type StrictEventInput = Pick<CalendarEventInput, "nickname" | "docType" | "expiryDate">;
 
 /**

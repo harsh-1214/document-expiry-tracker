@@ -110,10 +110,6 @@ export const SERVER_SIDE_REMINDER_OVERRIDES = {
 
 /**
  * Builds the full Google Calendar API event body for server-side use.
- *
- * Rule 6 §Payload Minimization: accepts StrictEventInput (a Pick<>) so the
- * TypeScript compiler structurally prevents any caller from passing image
- * data, unverified extracted text, or document numbers into the payload.
  */
 export function buildCalendarEventBody(event: StrictEventInput) {
   return {

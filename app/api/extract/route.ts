@@ -4,9 +4,9 @@ import { NextResponse } from "next/server";
 /** Models tried in order. On transient errors (429/503/404) the next is used. */
 const MODEL_FALLBACK_CHAIN = [
   "gemini-3.5-flash-lite", // 1. Extremely light token overhead, highest free RPM, rarely congested
-  "gemini-3.6-flash",      // 2. High availability, fast OCR extraction
-  "gemini-2.5-flash",      // 3. Reliable rock-solid fallback with separate capacity pool
-  "gemini-3.8-flash",      // 4. Latest flagship flash (attempt if earlier versions have regional hiccups)
+  "gemini-3.6-flash", // 2. High availability, fast OCR extraction
+  "gemini-2.5-flash", // 3. Reliable rock-solid fallback with separate capacity pool
+  "gemini-3.8-flash", // 4. Latest flagship flash (attempt if earlier versions have regional hiccups)
 ] as const;
 
 /** Transient HTTP status codes that warrant a fallback retry. */
@@ -19,7 +19,7 @@ const RETRYABLE_STATUSES = new Set([429, 503, 404]);
 async function generateWithFallback(
   ai: GoogleGenAI,
   cleanBase64: string,
-  mimeType: string
+  mimeType: string,
 ): Promise<string> {
   let lastError: unknown;
 
@@ -82,7 +82,7 @@ async function generateWithFallback(
       if (!isRetryable) throw err;
 
       console.warn(
-        `[extract] Model "${model}" failed (status ${status ?? "unknown"}), trying next fallback.`
+        `[extract] Model "${model}" failed (status ${status ?? "unknown"}), trying next fallback.`,
       );
     }
   }
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
       { success: false, error: "GEMINI_API_KEY missing from .env.local" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
     ) {
       return NextResponse.json(
         { success: false, error: "No image provided" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -133,7 +133,7 @@ export async function POST(req: Request) {
     const rawText = await generateWithFallback(
       ai,
       cleanBase64,
-      mimeType ?? "image/jpeg"
+      mimeType ?? "image/jpeg",
     );
 
     // ── 5. Parse structured response ────────────────────────────────────────
@@ -147,11 +147,10 @@ export async function POST(req: Request) {
   } catch (error: unknown) {
     // ── 6. Never suppress: log the real error and surface its message ────────
     console.error("Extract route error:", error);
-    const message =
-      error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
       { success: false, error: message },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -161,7 +160,7 @@ export async function GET() {
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
       { success: false, error: "GEMINI_API_KEY missing from .env.local" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 
@@ -178,8 +177,10 @@ export async function GET() {
       geminiReply: response.text,
     });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    const message = error instanceof Error ? error.message : String(error);
+    return NextResponse.json(
+      { success: false, error: message },
+      { status: 500 },
+    );
   }
 }

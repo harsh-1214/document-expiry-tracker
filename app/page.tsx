@@ -23,10 +23,7 @@ import { downloadICS } from "./lib/calendarSync";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-/**
- * Shape of each record persisted in localStorage under user-scoped keys.
- * Rules.md §2 Storage Scope — only these fields are ever written.
- */
+
 interface DocumentRecord {
   id: number;
   createdAt: string;

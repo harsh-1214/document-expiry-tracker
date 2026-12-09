@@ -9,7 +9,7 @@
 /** The only fields permitted to flow into any calendar payload (Rule 6 §Payload Minimization). */
 export interface CalendarEventInput {
   nickname: string; // user-supplied label — no ID numbers or addresses
-  docType: string;  // one of the 5 allowed document types
+  docType: string; // one of the 5 allowed document types
   expiryDate: string; // YYYY-MM-DD only
 }
 
@@ -20,12 +20,12 @@ function toGCalDate(isoDate: string): string {
 
 export function openGoogleCalendarIntent(event: CalendarEventInput): void {
   const title = encodeURIComponent(
-    `Renewal Reminder: ${event.nickname} (${event.docType})`
+    `Renewal Reminder: ${event.nickname} (${event.docType})`,
   );
   const date = toGCalDate(event.expiryDate);
   const dates = encodeURIComponent(`${date}/${date}`);
   const description = encodeURIComponent(
-    "Document expiry reminder created privately by Document Expiry Tracker. Please initiate renewal."
+    "Document expiry reminder created privately by Document Expiry Tracker. Please initiate renewal.",
   );
 
   const url =
@@ -45,10 +45,7 @@ export function openGoogleCalendarIntent(event: CalendarEventInput): void {
  */
 export function downloadICS(event: CalendarEventInput): void {
   const uid = `doc-expiry-${Date.now()}@document-expiry-tracker`;
-  const now = new Date()
-    .toISOString()
-    .replace(/[-:]/g, "")
-    .split(".")[0] + "Z";
+  const now = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
   const dateValue = toGCalDate(event.expiryDate);
 
   const icsContent = [
@@ -88,11 +85,14 @@ export function downloadICS(event: CalendarEventInput): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url); 
+  URL.revokeObjectURL(url);
 }
 
 // ── Server-side helpers (for future OAuth-based server route use) ──────────
-type StrictEventInput = Pick<CalendarEventInput, "nickname" | "docType" | "expiryDate">;
+type StrictEventInput = Pick<
+  CalendarEventInput,
+  "nickname" | "docType" | "expiryDate"
+>;
 
 /**
  * Server-side Google Calendar API reminder override structure.
@@ -102,9 +102,9 @@ export const SERVER_SIDE_REMINDER_OVERRIDES = {
   useDefault: false,
   overrides: [
     { method: "popup" as const, minutes: 43200 }, // 30 days
-    { method: "email" as const, minutes: 43200 },  // 30 days
-    { method: "popup" as const, minutes: 10080 },  //  7 days
-    { method: "email" as const, minutes: 10080 },  //  7 days
+    { method: "email" as const, minutes: 43200 }, // 30 days
+    { method: "popup" as const, minutes: 10080 }, //  7 days
+    { method: "email" as const, minutes: 10080 }, //  7 days
   ],
 } as const;
 
@@ -122,5 +122,3 @@ export function buildCalendarEventBody(event: StrictEventInput) {
     reminders: SERVER_SIDE_REMINDER_OVERRIDES,
   };
 }
-
-

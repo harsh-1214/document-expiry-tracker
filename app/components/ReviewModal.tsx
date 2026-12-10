@@ -1,7 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, XCircle, Calendar, Tag, FileText, Users } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Calendar,
+  Tag,
+  FileText,
+  Users,
+} from "lucide-react";
 
 interface ReviewModalProps {
   initialDocType: string;
@@ -38,7 +46,9 @@ export default function ReviewModal({
   onDiscard,
 }: ReviewModalProps) {
   const [docType, setDocType] = useState(
-    ALLOWED_DOC_TYPES.includes(initialDocType) ? initialDocType : ALLOWED_DOC_TYPES[0]
+    ALLOWED_DOC_TYPES.includes(initialDocType)
+      ? initialDocType
+      : ALLOWED_DOC_TYPES[0],
   );
   const [expiryDate, setExpiryDate] = useState(initialExpiryDate);
   const [nickname, setNickname] = useState("");
@@ -47,7 +57,9 @@ export default function ReviewModal({
 
   const handleSave = () => {
     if (!nickname.trim()) {
-      setError("Please provide a nickname (e.g., 'Mom\u2019s Passport' or 'Swift PUC').");
+      setError(
+        "Please provide a nickname (e.g., 'Mom\u2019s Passport' or 'Swift PUC').",
+      );
       return;
     }
     if (!expiryDate) {
@@ -61,7 +73,6 @@ export default function ReviewModal({
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
       <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-gray-100 space-y-5 animate-in fade-in zoom-in-95 duration-200">
-
         {/* Header */}
         <div className="flex items-start justify-between border-b pb-4">
           <div className="flex items-center gap-3">
@@ -69,11 +80,18 @@ export default function ReviewModal({
               <CheckCircle2 className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-xl font-bold text-gray-900">Verify Detected Details</h2>
-              <p className="text-xs text-gray-500">Human-in-the-loop review before persisting data</p>
+              <h2 className="text-xl font-bold text-gray-900">
+                Verify Detected Details
+              </h2>
+              <p className="text-xs text-gray-500">
+                Human-in-the-loop review before persisting data
+              </p>
             </div>
           </div>
-          <button onClick={onDiscard} className="text-gray-400 hover:text-gray-600">
+          <button
+            onClick={onDiscard}
+            className="text-gray-400 hover:text-gray-600"
+          >
             <XCircle className="w-5 h-5" />
           </button>
         </div>
@@ -81,12 +99,14 @@ export default function ReviewModal({
         {/* AI Notice Banner */}
         <div className="bg-amber-50 border border-amber-200 text-amber-800 text-xs p-3 rounded-lg flex items-center gap-2">
           <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
-          <span>AI outputs can have errors. Check this against your original document.</span>
+          <span>
+            AI outputs can have errors. Check this against your original
+            document.
+          </span>
         </div>
 
         {/* Form Inputs */}
         <div className="space-y-4">
-
           {/* Document Type */}
           <div>
             <label className="text-xs font-semibold text-gray-600 uppercase tracking-wider flex items-center gap-1.5 mb-1">
@@ -98,7 +118,9 @@ export default function ReviewModal({
               className="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
             >
               {ALLOWED_DOC_TYPES.map((type) => (
-                <option key={type} value={type}>{type}</option>
+                <option key={type} value={type}>
+                  {type}
+                </option>
               ))}
             </select>
           </div>
@@ -128,7 +150,9 @@ export default function ReviewModal({
               onChange={(e) => setNickname(e.target.value)}
               className="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
             />
-            <p className="text-[11px] text-gray-400 mt-1">Never enter ID card numbers or personal addresses.</p>
+            <p className="text-[11px] text-gray-400 mt-1">
+              Never enter ID card numbers or personal addresses.
+            </p>
           </div>
 
           {/* Family Member */}
@@ -142,7 +166,9 @@ export default function ReviewModal({
               className="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-gray-50 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:outline-none transition-all"
             >
               {FAMILY_MEMBER_OPTIONS.map((m) => (
-                <option key={m} value={m}>{m}</option>
+                <option key={m} value={m}>
+                  {m}
+                </option>
               ))}
             </select>
           </div>
@@ -165,7 +191,6 @@ export default function ReviewModal({
             Confirm &amp; Save
           </button>
         </div>
-
       </div>
     </div>
   );

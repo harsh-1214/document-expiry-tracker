@@ -10,6 +10,28 @@ const MODEL_FALLBACK_CHAIN = [
   "gemini-3.8-flash", // 4. Latest flagship flash (attempt if earlier versions have regional hiccups)
 ] as const;
 
+const ALLOWED_DOC_TYPES = new Set([
+  "Driving Licence",
+  "PUC Certificate",
+  "Vehicle Insurance",
+  "Passport",
+  "Appliance Warranty",
+]);
+
+function isValidIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+  );
+}
+
 /** Transient HTTP status codes that warrant a fallback retry. */
 const RETRYABLE_STATUSES = new Set([429, 503, 404]);
 
@@ -39,7 +61,7 @@ async function generateWithFallback(
                 },
               },
               {
-                text: "Analyze this document. Extract the document type (Driving Licence, PUC Certificate, Vehicle Insurance, Passport, or Appliance Warranty) and the exact expiry date (YYYY-MM-DD). If any ID numbers or addresses are visible, ignore them completely.",
+                text: "Analyze this document. Extract the document type (Driving Licence, PUC Certificate, Vehicle Insurance, Passport, or Appliance Warranty) and the exact expiry date in YYYY-MM-DD format. For ambiguous numeric dates (e.g., 05/06/2027), interpret as DD/MM/YYYY first. If the image is blurry, unreadable, or no expiry date is visible, return an empty string \"\" for expiryDate instead of guessing. If any ID numbers or addresses are visible, ignore them completely.",
               },
             ],
           },
@@ -56,7 +78,8 @@ async function generateWithFallback(
               },
               expiryDate: {
                 type: Type.STRING,
-                description: "Expiry date in YYYY-MM-DD format",
+                description:
+                  "Expiry date in YYYY-MM-DD format, or empty string if unreadable",
               },
             },
             required: ["docType", "expiryDate"],
@@ -146,10 +169,39 @@ export async function POST(req: Request) {
       mimeType ?? "image/jpeg",
     );
 
-    // ── 5. Parse structured response ────────────────────────────────────────
-    const parsedData = JSON.parse(rawText) as {
-      docType: string;
-      expiryDate: string;
+    // ── 5. Parse & sanitize structured response ─────────────────────────────
+    const cleanedJson = rawText
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+
+    let rawParsed: unknown;
+    try {
+      rawParsed = JSON.parse(cleanedJson);
+    } catch {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Could not parse extraction output. Please try a clearer photo.",
+        },
+        { status: 422 },
+      );
+    }
+
+    const record =
+      typeof rawParsed === "object" && rawParsed !== null
+        ? (rawParsed as Record<string, unknown>)
+        : {};
+
+    const rawDocType =
+      typeof record.docType === "string" ? record.docType.trim() : "";
+    const rawExpiryDate =
+      typeof record.expiryDate === "string" ? record.expiryDate.trim() : "";
+
+    const parsedData = {
+      docType: ALLOWED_DOC_TYPES.has(rawDocType) ? rawDocType : "",
+      expiryDate: isValidIsoDate(rawExpiryDate) ? rawExpiryDate : "",
     };
 
     // cleanBase64 is local to this request scope and discarded after return.

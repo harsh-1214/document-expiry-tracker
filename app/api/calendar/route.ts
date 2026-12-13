@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
 /** Payload shape expected from the client. */
@@ -14,6 +15,15 @@ interface CalendarSyncPayload {
  */
 export async function POST(req: Request) {
   try {
+    // ── 0. Guard: Require authenticated Clerk session ───────────────────────
+    const { userId } = auth();
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "Unauthorized" },
+        { status: 401 },
+      );
+    }
+
     // ── 1. Parse & validate payload ─────────────────────────────────────────
     const body: unknown = await req.json();
 

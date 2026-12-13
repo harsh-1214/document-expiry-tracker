@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import { GoogleGenAI, Type } from "@google/genai";
 import { NextResponse } from "next/server";
 
@@ -91,6 +92,15 @@ async function generateWithFallback(
 }
 
 export async function POST(req: Request) {
+  // ── 0. Guard: Require authenticated Clerk session ──────────────────────────
+  const { userId } = auth();
+  if (!userId) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   // ── 1. Guard: API key must be present ──────────────────────────────────────
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
@@ -157,6 +167,14 @@ export async function POST(req: Request) {
 
 // Health-check: GET /api/extract — verifies key + model reachability.
 export async function GET() {
+  const { userId } = auth();
+  if (!userId) {
+    return NextResponse.json(
+      { success: false, error: "Unauthorized" },
+      { status: 401 },
+    );
+  }
+
   if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json(
       { success: false, error: "GEMINI_API_KEY missing from .env.local" },
